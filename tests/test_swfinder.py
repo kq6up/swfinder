@@ -131,6 +131,14 @@ class T(unittest.TestCase):
         self.assertEqual(R.power(dict(name="San Francisco Radio NP", util=True, khz=17904, site="", target="Pac", home="USA", code="E"))[0], 5)
         self.assertEqual(R.power(dict(name="CFRX Toronto, CFRB 1010", khz=6070, site="", target="ENA", home="CAN", code="E"))[0], 1)
 
+    def test_zip(self):
+        import swfinder as W
+        z = W.find_zip("92313")
+        self.assertTrue(abs(z["lat"] - 34.03) < .03 and abs(z["lon"] + 117.31) < .03, z)
+        self.assertGreater(len(W.zips()), 30000)
+        self.assertEqual(W.find_zip("92502")["used"][:3], "925")      # Riverside PO boxes
+        self.assertRaises(ValueError, W.find_zip, "00000")
+
     def test_geometry(self):
         d, a = E.dist_az(52.65, 12.92, 34.02, -117.29)
         self.assertTrue(9200 < d < 9350 and 318 < a < 323, (d, a))

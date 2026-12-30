@@ -19,6 +19,8 @@ VOACAP's reference output, and opens the app in your browser. Then:
 1. Press **Update schedules**.
 2. Type in the solar flux (or sunspot number) and K index, and press **Apply**.
 
+**Listening from** takes a US ZIP code, a grid square, or a latitude and longitude.
+
 `python3 swfinder.py --list` prints the top 25 in the terminal.
 Settings, schedules and the compiled engine live in `~/.swfinder`.
 
@@ -60,3 +62,4 @@ solar flux predicts better than today's value.
 VOACAP: NTIA/ITS, US Government. voacapl: James Watson, M0DNS/HZ1JW
 (terms in `engine/VOACAPL-LICENSE.txt`). EiBi: Eike Bierwirth, free to use in
 third-party software. HFCC: hfcc.org public data.
+ZIP code centers: US Census Bureau, via the us-zips package by Blake Knight (MIT).

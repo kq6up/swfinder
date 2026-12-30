@@ -10,7 +10,7 @@ Needs Python 3.9 or later and gfortran. Nothing else.
 import sys
 if sys.version_info < (3, 9):
     sys.exit("SW Finder needs Python 3.9 or later.")
-import datetime as dt, json, os, threading, webbrowser
+import datetime as dt, functools, gzip, json, os, threading, webbrowser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlparse
 import engine, ranking, schedules
@@ -24,6 +24,23 @@ CHOICE = dict(index=("sfi", "ssn"), noise=(140, 145, 150, 164), antenna=tuple(en
 
 lock, settings = threading.RLock(), dict(DEFAULT)
 sched, state = schedules.Schedules(), dict(error="")
+
+
+@functools.lru_cache(1)
+def zips():
+    with gzip.open(os.path.join(engine.HERE, "zips.txt.gz"), "rt") as f:
+        return {z: (float(la), float(lo)) for z, la, lo in map(str.split, f)}
+
+
+def find_zip(z):
+    """Center of a US ZIP code. PO box ZIPs have no area, so those use the nearest number in the same region."""
+    t = zips()
+    if z in t:
+        return dict(lat=t[z][0], lon=t[z][1], used=z)
+    near = min((k for k in t if k[:3] == z[:3]), key=lambda k: abs(int(k) - int(z)), default=None)
+    if not near:
+        raise ValueError("%s is not a US ZIP code I know. Try a grid square instead." % z)
+    return dict(lat=t[near][0], lon=t[near][1], used=near)
 
 
 def clean(new):
@@ -105,6 +122,8 @@ class H(BaseHTTPRequestHandler):
                     return self.send(200, f.read(), "text/html; charset=utf-8")
             if u.path == "/api/status":
                 return self.send(200, status())
+            if u.path == "/api/zip":
+                return self.send(200, find_zip(parse_qs(u.query).get("z", [""])[0][:5]))
             if u.path == "/api/suggest":
                 t = float(parse_qs(u.query).get("t", ["0"])[0])
                 when = (dt.datetime.fromtimestamp(t, schedules.UTC) if t else dt.datetime.now(schedules.UTC)).replace(second=0, microsecond=0)
