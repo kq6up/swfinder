@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SW Finder</title>
+<style>
+:root{color-scheme:light;--page:#eef0ee;--card:#fff;--ink:#191919;--ink2:#5c615e;--line:#d6dad7;--mark:#257de0;--ptr:#d1331f;
+ --h0:#e9edf0;--h1:#cce3fd;--h2:#9dc8f7;--h3:#519ced;--h4:#2370cd;--h5:#0f4a96;--warn:#8a5200;--warnbg:#fdf0d9;--bad:#a3201f;--badbg:#fde9e7}
+@media (prefers-color-scheme:dark){:root{color-scheme:dark;--page:#121413;--card:#1c1f1d;--ink:#efefef;--ink2:#a3a9a5;--line:#343936;--mark:#338ced;--ptr:#ff6a52;
+ --h0:#2a2e2c;--h1:#0e3d7e;--h2:#1757ac;--h3:#2370cd;--h4:#519ced;--h5:#b6d5f8;--warn:#f0c069;--warnbg:#3a2d12;--bad:#ff9d93;--badbg:#41201d}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--page);color:var(--ink);font:15px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif}
+.num,time{font-variant-numeric:tabular-nums}
+main,header{max-width:1240px;margin:0 auto;padding:0 20px}
+header{display:flex;flex-wrap:wrap;align-items:center;gap:8px 24px;padding-top:18px;padding-bottom:12px}
+h1{font-size:20px;margin:0;font-weight:650}
+#clock{font-size:20px;font-weight:600}#clock small{font-size:13px;font-weight:400;color:var(--ink2);margin-left:6px}
+#sched{margin-left:auto;color:var(--ink2);font-size:13px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+button,select,input{font:inherit;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:6px;padding:6px 10px;min-height:34px}
+button{cursor:pointer}button:hover{border-color:var(--ink2)}button:disabled{opacity:.55;cursor:default}
+button.go{background:#2370cd;border-color:#2370cd;color:#fff}
+:focus-visible{outline:2px solid var(--mark);outline-offset:2px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;margin-bottom:14px}
+#cond{display:flex;flex-wrap:wrap;gap:12px 18px;padding:14px 16px;align-items:end}
+label{display:block;font-size:12.5px;color:var(--ink2)}label>input,label>select{display:block;margin-top:3px;color:var(--ink);font-size:15px}
+#cond .pair{display:flex;margin-top:3px;font-size:15px;color:var(--ink)}#cond .pair select{border-radius:6px 0 0 6px;border-right:0}#cond .pair input{border-radius:0 6px 6px 0}
+input[type=number]{width:84px}#place{width:120px}
+#msg{padding:10px 14px;border-radius:8px;margin-bottom:14px;white-space:pre-wrap}.warn{background:var(--warnbg);color:var(--warn)}.bad{background:var(--badbg);color:var(--bad)}
+#dial{padding:12px 16px 8px;position:relative}#dial svg{display:block;width:100%;height:170px;overflow:visible}
+#dial text{fill:var(--ink2);font-size:11.5px}
+.when{display:flex;gap:12px;align-items:center;margin-top:6px;border-top:1px solid var(--line);padding-top:8px}.when input{flex:1;min-width:120px;padding:0;accent-color:#2370cd}
+#tip{position:absolute;pointer-events:none;background:var(--ink);color:var(--page);border-radius:6px;padding:6px 9px;font-size:13px;white-space:nowrap;z-index:5}
+#bands,#filters{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px;align-items:center}
+#bands button{padding:4px 10px;min-height:32px;font-size:13.5px}#bands button[aria-pressed=true]{background:#2370cd;color:#fff;border-color:#2370cd}
+#bands span{color:var(--ink2);margin-left:4px}#bands [aria-pressed=true] span{color:#dcebfd}
+#filters{gap:10px 16px}#filters label{display:flex;gap:6px;align-items:center;font-size:14px;color:var(--ink)}#filters label>select{display:inline;margin:0}#filters input[type=checkbox]{min-height:0;width:16px;height:16px;margin:0}
+#find{width:190px}#count{margin-left:auto;color:var(--ink2);font-size:13.5px}
+.scroll{overflow-x:auto}table{border-collapse:collapse;width:100%;min-width:860px}
+th{font-size:12.5px;font-weight:500;color:var(--ink2);text-align:left;padding:10px 10px 8px;border-bottom:1px solid var(--line);white-space:nowrap}
+td{padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+tbody tr.r{cursor:pointer}tbody tr.r:hover,tr.sel{background:color-mix(in srgb,var(--mark) 8%,transparent)}
+.r td{white-space:nowrap}td.nm{white-space:normal;min-width:210px}
+th:first-child,td:first-child{padding-left:16px}.f{font-size:17px;font-weight:650}
+.ch{display:flex;align-items:center;gap:8px}.bar{width:56px;height:8px;border-radius:4px;background:var(--h0)}.bar i{display:block;height:8px;border-radius:4px;background:var(--mark)}
+.sub{color:var(--ink2);font-size:13px}.tag{display:inline-block;font-size:12px;border-radius:4px;padding:0 6px;margin:2px 4px 0 0;background:var(--warnbg);color:var(--warn)}
+.day{display:flex;gap:1px}.day i{width:6px;height:18px;background:var(--h0)}.day i.now{box-shadow:0 5px 0 -1px var(--ptr)}
+.more td{background:color-mix(in srgb,var(--mark) 4%,transparent);cursor:default}
+.more dl{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px 20px;margin:4px 0 14px}.more dt{font-size:12.5px;color:var(--ink2)}.more dd{margin:0}
+.big{display:grid;grid-template-columns:repeat(24,1fr);gap:2px;height:84px;align-items:end;max-width:760px;border-bottom:1px solid var(--line)}.big i{background:var(--mark);border-radius:4px 4px 0 0;min-height:1px}.big i.now{outline:2px solid var(--ptr);outline-offset:1px}
+.hrs{display:grid;grid-template-columns:repeat(24,1fr);gap:2px;max-width:760px;font-size:11.5px;color:var(--ink2);text-align:center}
+.empty{padding:34px 20px;text-align:center;color:var(--ink2)}
+.key{color:var(--ink2);font-size:13px;margin:0 0 30px;max-width:85ch}
+.key i{display:inline-block;width:12px;height:12px;vertical-align:-1px;margin:0 3px 0 6px}
+@media (max-width:640px){header,main{padding-left:12px;padding-right:12px}#sched,#count{margin-left:0}}
+</style>
+</head>
+<body>
+<header>
+  <h1>SW Finder</h1>
+  <time id="clock"></time>
+  <div id="sched"><span id="meta"></span>
+    <button id="upd">Update schedules</button>
+    <button id="pick">Load files…</button><input id="file" type="file" multiple hidden accept=".csv,.zip,.txt"></div>
+</header>
+<main>
+  <form id="cond" class="card" autocomplete="off">
+    <label>Solar index
+      <span class="pair"><select id="index" aria-label="Which index"><option value="sfi">Solar flux</option><option value="ssn">Sunspot no.</option></select><input id="solar" type="number" step="any" aria-label="Solar index value"></span></label>
+    <label>K index<input id="k" type="number" step="any" min="0" max="9"></label>
+    <label>Listening from<input id="place" title="Grid square, or latitude, longitude"></label>
+    <label>Antenna<select id="antenna"><option value="wire">Outdoor wire or dipole</option><option value="whip">Whip</option></select></label>
+    <label>Local noise<select id="noise"><option value="140">City</option><option value="145">Suburban</option><option value="150">Rural</option><option value="164">Remote, very quiet</option></select></label>
+    <label>Count it as heard if<select id="quality"><option value="weak">I can just ID it</option><option value="fair">I can follow it</option><option value="good">It sounds good</option></select></label>
+    <button class="go">Apply</button>
+  </form>
+  <div id="msg" hidden role="status"></div>
+  <section id="dial" class="card" aria-label="Dial">
+    <svg id="svg" role="img" aria-label="Stations on the air by frequency; taller marks are more likely to be heard"></svg>
+    <div id="tip" hidden></div>
+    <div class="when"><button id="now" type="button">Now</button><input id="slide" type="range" min="0" max="96" value="0" aria-label="Time, up to 24 hours ahead"><span id="at" class="num"></span></div>
+  </section>
+  <div id="bands" role="group" aria-label="Bands"></div>
+  <div id="filters">
+    <input id="find" type="search" placeholder="Station, site or kHz" aria-label="Search">
+    <label>Language <select id="lang"><option value="">Any</option></select></label>
+    <label>At least <select id="min"><option value="0">0%</option><option value="0.1">10%</option><option value="0.3" selected>30%</option><option value="0.5">50%</option><option value="0.7">70%</option></select></label>
+    <label><input type="checkbox" id="unconf"> Unconfirmed (HFCC only)</label>
+    <label><input type="checkbox" id="drm"> Digital (DRM)</label>
+    <label><input type="checkbox" id="util"> Utility and out-of-band</label>
+    <span id="count"></span>
+  </div>
+  <div class="card scroll"><table>
+    <thead><tr><th>Chance</th><th>kHz</th><th>Station</th><th>From</th><th>Aim</th><th>Signal</th><th>Until</th><th>By UTC hour, 00 to 23</th></tr></thead>
+    <tbody id="rows"></tbody></table><div id="empty" class="empty" hidden></div></div>
+  <p class="key">Chance is the share of days this month the signal should be good enough, from VOACAP. By hour:<i style="background:var(--h0)"></i>under 10%<i style="background:var(--h1)"></i>10<i style="background:var(--h2)"></i>30<i style="background:var(--h3)"></i>50<i style="background:var(--h4)"></i>70<i style="background:var(--h5)"></i>90 and up. VOACAP knows nothing about today's storms or flares. The K index adjustment is a rule of thumb added on top.</p>
+</main>
+<script>
+const $=id=>document.getElementById(id), esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let st=null,data=null,band='',open=null,seq=0,timer=0;
+async function api(path,body){const r=await fetch(path,body===undefined?{}:{method:'POST',headers:{'X-SWFinder':'1'},body});const j=await r.json();if(!r.ok)throw new Error(j.error||'Something went wrong');return j}
+function say(t,bad){$('msg').hidden=!t;$('msg').textContent=t||'';$('msg').className=bad?'bad':'warn'}
+const p2=n=>String(n).padStart(2,'0'),utc=d=>p2(d.getUTCHours())+p2(d.getUTCMinutes()),loc=d=>d.toLocaleTimeString([],{hour:'numeric',minute:'2-digit'});
+function tick(){const d=new Date();$('clock').innerHTML=`<span class="num">${utc(d)}</span> UTC<small>${loc(d)} local</small>`}
+function when(){const q=+$('slide').value;return q?new Date(Math.floor(Date.now()/9e5)*9e5+q*9e5):null}
+function label(){const w=when()||new Date();$('at').textContent=`${utc(w)} UTC, ${w.toLocaleDateString([],{weekday:'short'})} ${loc(w)}`}
+function grid(s){s=s.trim();let m=s.match(/^(-?\d+(?:\.\d+)?)\s*[, ]\s*(-?\d+(?:\.\d+)?)$/);if(m)return[+m[1],+m[2]];
+ m=s.toUpperCase().match(/^([A-R])([A-R])(\d)(\d)(?:([A-X])([A-X]))?$/);if(!m)return null;const c=x=>x.charCodeAt(0)-65;
+ let lo=c(m[1])*20-180+m[3]*2,la=c(m[2])*10-90+ +m[4];if(m[5]){lo+=c(m[5])/12+1/24;la+=c(m[6])/24+1/48}else{lo+=1;la+=.5}return[+la.toFixed(3),+lo.toFixed(3)]}
+function show(s){st=s;const c=s.settings,m=s.schedule;$('index').value=c.index;$('solar').value=c[c.index];$('k').value=c.k;$('place').value=c.place;$('antenna').value=c.antenna;$('noise').value=c.noise;$('quality').value=c.quality;
+ const have=[];if(m['sked.csv'])have.push('EiBi '+m['sked.csv']);if(m['hfcc.zip'])have.push('HFCC '+m['hfcc.zip']);$('meta').textContent=have.length?`${m.season}: ${have.join(', ')}`:'No schedules yet';$('upd').className=have.length?'':'go';
+ if(!s.built)say('VOACAP has not been compiled yet. In a terminal, install gfortran (on a Mac: brew install gcc), then run: python3 swfinder.py --build',1);
+ else if(s.error)say(s.error,1);
+ else if(have.length&&!c.solar_date)say('Enter current solar numbers and press Apply. The ones shown are placeholders.');
+ else if(have.length&&!m.readme)say('EiBi’s README.TXT is missing, so many transmitter sites are unknown. Press Update schedules.');
+ else say('')}
+async function run(){if(!st||!st.built)return;const n=++seq;label();try{const w=when(),r=await api('/api/suggest'+(w?'?t='+w/1000:''));if(n!==seq)return;data=r;langs();draw()}catch(e){if(n===seq)say(e.message,1)}}
+function langs(){const c={};data.rows.forEach(r=>r.lang.split(', ').forEach(l=>{if(l&&!r.util)c[l]=(c[l]||0)+1}));const v=$('lang').value;if(v&&!c[v])c[v]=0;
+ $('lang').innerHTML='<option value="">Any</option>'+Object.keys(c).sort((a,b)=>(b==='English')-(a==='English')||a.localeCompare(b)).map(l=>`<option value="${esc(l)}">${esc(l)} (${c[l]})</option>`).join('');$('lang').value=v}
+function base(){const q=$('find').value.trim().toLowerCase(),l=$('lang').value,mn=+$('min').value,both=st.schedule.eibi>0;
+ return data.rows.filter(r=>r.chance>=mn&&($('util').checked||!r.util)&&($('drm').checked||!r.drm)&&($('unconf').checked||!both||r.conf!=='hfcc')&&(!l||r.lang.split(', ').includes(l))&&(!q||(r.khz+' '+r.name+' '+r.site+' '+r.ctry+' '+r.lang).toLowerCase().includes(q)))}
+const key=r=>r.khz+'|'+r.name+'|'+r.site+'|'+r.lang,heat=c=>'var(--h'+(c<.1?0:c<.3?1:c<.5?2:c<.7?3:c<.9?4:5)+')',pc=c=>Math.round(c*100)+'%',deg=d=>['N','NE','E','SE','S','SW','W','NW'][Math.round(d/45)%8];
+function draw(){const b=base(),n={};b.forEach(r=>n[r.band]=(n[r.band]||0)+1);
+ $('bands').innerHTML=`<button aria-pressed="${!band}" data-b="">All bands<span>${b.length}</span></button>`+st.bands.filter(x=>n[x]||x===band).map(x=>`<button aria-pressed="${band===x}" data-b="${x}">${x}<span>${n[x]||0}</span></button>`).join('');
+ const rows=b.filter(r=>!band||r.band===band),h=new Date(data.time*1000).getUTCHours();dial(rows);
+ $('count').textContent=`${rows.length} of ${data.rows.length} on the air. Sunspot number used: ${data.ssn}`;
+ $('rows').innerHTML=rows.slice(0,250).map(r=>{const k=key(r),o=k===open;return `<tr class="r${o?' sel':''}" data-k="${esc(k)}" tabindex="0" aria-expanded="${o}"><td><div class="ch"><div class="bar"><i style="width:${pc(r.chance)}"></i></div><span class="num">${pc(r.chance)}</span></div></td><td class="num f">${r.khz}</td><td class="nm">${esc(r.name)}<div class="sub">${esc(r.lang)}</div>${tags(r)}</td><td>${esc(r.site.length>34?r.site.slice(0,33)+'…':r.site)}<div class="sub num">${esc(r.ctry)}, ${r.km.toLocaleString()} km</div></td><td class="num">${r.dir}° ${deg(r.dir)}${r.long?'<div class="sub">long path</div>':''}</td><td class="num">${r.s}</td><td class="num">${r.until}</td><td><div class="day" title="Chance by UTC hour, 00 to 23">${r.day24.map((c,i)=>`<i class="${i===h?'now':''}" style="background:${heat(c)}"></i>`).join('')}</div></td></tr>`+(o?more(r,h):'')}).join('');
+ const none=!rows.length;$('empty').hidden=!none;$('empty').textContent=!none?'':data.rows.length?'Nothing on the air matches. Try a lower chance, another band or a later time.':'Press Update schedules to download the current EiBi and HFCC lists.'}
+function tags(r){const t=[];if(r.rival)t.push(r.rival.db>3?`${r.rival.name} likely on top`:`shares with ${r.rival.name}`);if(r.note)t.push(r.note);if(r.drm)t.push('digital (DRM)');if(r.conf==='hfcc')t.push('registered, may not air');if(r.storm>=3)t.push(`storm loss ${r.storm} dB`);return t.map(x=>`<span class="tag">${esc(x)}</span>`).join('')}
+function more(r,h){return `<tr class="more"><td colspan="8"><dl><div><dt>Transmitter</dt><dd>${r.kw} kW, ${r.gain} dBi toward you${r.known?'':' (both assumed)'}</dd></div><div><dt>Path</dt><dd>${esc(r.hops)}, arriving at ${r.angle}°</dd></div><div><dt>Path MUF</dt><dd>${r.muf} MHz</dd></div><div><dt>Median SNR</dt><dd>${r.snr} dB in 1 Hz</dd></div><div><dt>Listed in</dt><dd>${{both:'EiBi and HFCC',eibi:'EiBi only',hfcc:'HFCC only'}[r.conf]}${r.heard?', last logged '+r.heard:''}</dd></div></dl>
+ <div class="big" role="img" aria-label="Chance by UTC hour on ${r.khz} kHz: ${r.day24.map((c,i)=>p2(i)+' '+pc(c)).join(', ')}">${r.day24.map((c,i)=>`<i class="${i===h?'now':''}" style="height:${Math.max(1,c*100)}%" title="${p2(i)} UTC: ${pc(c)}"></i>`).join('')}</div><div class="hrs num">${r.day24.map((c,i)=>`<span>${i%3?'':p2(i)}</span>`).join('')}</div>
+ <div class="sub" style="margin-top:6px">Chance on this frequency by UTC hour if the transmitter were on all day.</div></td></tr>`}
+function dial(rows){const W=$('svg').clientWidth||1100,H=170,L=30,x=f=>L+(f-2)/(26.4-2)*(W-L-6),y=c=>H-34-c*(H-60);let s='';
+ for(const c of[0,.5,1])s+=`<line x1="${L}" x2="${W}" y1="${y(c)}" y2="${y(c)}" stroke="var(--line)"/><text x="${L-6}" y="${y(c)+4}" text-anchor="end">${c*100}%</text>`;
+ for(let f=2;f<=26;f++){const m=f%2===0;s+=`<line x1="${x(f)}" x2="${x(f)}" y1="${H-34}" y2="${H-(m?25:29)}" stroke="var(--ink2)"/>`;if(m&&(W>560||f%4===2))s+=`<text x="${x(f)}" y="${H-11}" text-anchor="middle">${f}${f===26?' MHz':''}</text>`}
+ let last=-99;const B={'120 m':2.4,'90 m':3.3,'75 m':3.95,'60 m':4.92,'49 m':6,'41 m':7.3,'31 m':9.6,'25 m':11.85,'22 m':13.7,'19 m':15.45,'16 m':17.7,'15 m':18.95,'13 m':21.65,'11 m':25.8};
+ for(const b in B){const p=x(B[b]);if(p-last>34){s+=`<text x="${p}" y="14" text-anchor="middle">${b}</text>`;last=p}}
+ [...rows].reverse().forEach(r=>{const o=key(r)===open,X=x(r.khz/1000);s+=`<line x1="${X}" x2="${X}" y1="${H-34}" y2="${y(Math.max(.02,r.chance))}" stroke="${o?'var(--ptr)':'var(--mark)'}" stroke-width="${o?3:2}" stroke-linecap="round" stroke-opacity="${o?1:.75}"/>`});
+ $('svg').setAttribute('viewBox',`0 0 ${W} ${H}`);$('svg').innerHTML=s;$('svg')._x=x;$('svg')._rows=rows}
+function near(e){const g=$('svg'),b=g.getBoundingClientRect(),px=e.clientX-b.left;let best=null,d=12;for(const r of g._rows||[]){const q=Math.abs(g._x(r.khz/1000)-px)-r.chance*2;if(q<d){d=q;best=r}}return[best,px]}
+$('svg').onmousemove=e=>{const[r,px]=near(e),t=$('tip');t.hidden=!r;if(r){t.innerHTML=`<b class="num">${r.khz}</b> ${esc(r.name)}, ${pc(r.chance)}`;const w=$('dial').clientWidth;t.style.left=Math.max(4,Math.min(w-t.offsetWidth-4,px+26))+'px';t.style.top='34px'}};
+$('svg').onmouseleave=()=>$('tip').hidden=true;
+function pick(k,go){open=open===k?null:k;draw();if(go&&open)[...document.querySelectorAll('tr.r')].find(t=>t.dataset.k===k)?.scrollIntoView({block:'center'})}
+$('svg').onclick=e=>{const[r]=near(e);if(r){open=null;pick(key(r),1)}};
+$('rows').onclick=e=>{const t=e.target.closest('tr.r');if(t)pick(t.dataset.k)};
+$('rows').onkeydown=e=>{const t=e.target.closest('tr.r');if(t&&(e.key==='Enter'||e.key===' ')){e.preventDefault();const k=t.dataset.k;pick(k);[...document.querySelectorAll('tr.r')].find(x=>x.dataset.k===k)?.focus()}};
+$('bands').onclick=e=>{const b=e.target.closest('button');if(b){band=b.dataset.b;draw()}};
+for(const i of['find','lang','min','unconf','drm','util'])$(i).oninput=()=>data&&draw();
+$('slide').oninput=()=>{label();clearTimeout(timer);timer=setTimeout(run,120)};$('now').onclick=()=>{$('slide').value=0;run()};
+$('index').onchange=()=>{$('solar').value=st.settings[$('index').value]};
+$('cond').onsubmit=async e=>{e.preventDefault();const g=grid($('place').value);if(!g)return say('Enter a grid square like DM14ia, or a latitude and longitude like 34.03, -117.31.',1);
+ try{const v=$('solar').value,k=$('k').value;if(v===''||k==='')throw new Error('Fill in the solar index and the K index.');
+ show(await api('/api/settings',JSON.stringify({index:$('index').value,[$('index').value]:+v,k:+k,lat:g[0],lon:g[1],place:$('place').value.trim(),antenna:$('antenna').value,noise:+$('noise').value,quality:$('quality').value,solar_date:new Date().toISOString().slice(0,10)})));run()}catch(x){say(x.message,1)}};
+async function busy(b,t,f){const o=b.textContent;b.disabled=true;b.textContent=t;try{await f()}catch(e){say(e.message,1)}b.disabled=false;b.textContent=o}
+$('upd').onclick=()=>busy($('upd'),'Downloading…',async()=>{const s=await api('/api/update','');show(s);if(s.failed.length)say('Some schedules did not update:\n'+s.failed.join('\n'),1);await run()});
+$('pick').onclick=()=>$('file').click();
+$('file').onchange=()=>busy($('pick'),'Loading…',async()=>{let s;for(const f of $('file').files)s=await api('/api/upload?name='+encodeURIComponent(f.name),f);$('file').value='';if(s)show(s);await run()});
+addEventListener('resize',()=>data&&dial($('svg')._rows||[]));
+tick();setInterval(tick,1000);setInterval(()=>{if(!+$('slide').value&&!document.hidden)run()},120000);
+api('/api/status').then(s=>{show(s);run()}).catch(e=>say(e.message,1));
+</script>
+</body>
+</html>
