@@ -24,6 +24,19 @@ VOACAP's reference output, and opens the app in your browser. Then:
 `python3 swfinder.py --list` prints the top 25 in the terminal.
 Settings, schedules and the compiled engine live in `~/.swfinder`.
 
+## Reception log
+
+Click a station row (or a mark on the dial), then **Log reception**. The station,
+frequency and current UTC time are filled in. Adjust them if needed, add an
+optional readability (R1–R5), S-meter reading (S1–S9, including S9+ readings),
+and notes, and press **Save reception**. Future prediction
+times are not used as reception times.
+
+Use **Reception log** at the top to view saved entries or **Export CSV**.
+Entries stay on this computer in `~/.swfinder/logbook.sqlite3`, independently of
+schedule updates. Back up that file to preserve your log; it is not uploaded to
+GitHub.
+
 ## Solar numbers
 
 VOACAP was built on smoothed, monthly solar data. A 30 to 90 day average of the

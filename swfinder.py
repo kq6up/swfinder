@@ -13,7 +13,7 @@ if sys.version_info < (3, 9):
 import datetime as dt, functools, gzip, json, os, threading, webbrowser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlparse
-import engine, ranking, schedules
+import engine, ranking, schedules, logbook
 
 PORT = int(os.environ.get("SWFINDER_PORT", "8073"))
 CONF = os.path.join(engine.HOME, "settings.json")
@@ -120,6 +120,16 @@ class H(BaseHTTPRequestHandler):
             if u.path == "/" and body is None:
                 with open(os.path.join(engine.HERE, "web", "index.html"), "rb") as f:
                     return self.send(200, f.read(), "text/html; charset=utf-8")
+            if u.path == "/api/log" and body is None:
+                return self.send(200, dict(entries=logbook.entries()))
+            if u.path == "/api/log.csv" and body is None:
+                return self.send(200, logbook.export_csv(), "text/csv; charset=utf-8")
+            if u.path == "/api/log" and body is not None:
+                try:
+                    entry = logbook.add(json.loads(body))
+                except ValueError as e:
+                    return self.send(400, dict(error=str(e)))
+                return self.send(201, entry)
             if u.path == "/api/status":
                 return self.send(200, status())
             if u.path == "/api/zip":

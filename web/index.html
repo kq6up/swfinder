@@ -17,7 +17,7 @@ header{display:flex;flex-wrap:wrap;align-items:center;gap:8px 24px;padding-top:1
 h1{font-size:20px;margin:0;font-weight:650}
 #clock{font-size:20px;font-weight:600}#clock small{font-size:13px;font-weight:400;color:var(--ink2);margin-left:6px}
 #sched{margin-left:auto;color:var(--ink2);font-size:13px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
-button,select,input{font:inherit;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:6px;padding:6px 10px;min-height:34px}
+button,select,input,textarea{font:inherit;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:6px;padding:6px 10px;min-height:34px}
 button{cursor:pointer}button:hover{border-color:var(--ink2)}button:disabled{opacity:.55;cursor:default}
 button.go{background:#2370cd;border-color:#2370cd;color:#fff}
 :focus-visible{outline:2px solid var(--mark);outline-offset:2px}
@@ -53,6 +53,12 @@ th:first-child,td:first-child{padding-left:16px}.f{font-size:17px;font-weight:65
 .key{color:var(--ink2);font-size:13px;margin:0 0 30px;max-width:85ch}
 .key i{display:inline-block;width:12px;height:12px;vertical-align:-1px;margin:0 3px 0 6px}
 @media (max-width:640px){header,main{padding-left:12px;padding-right:12px}#sched,#count{margin-left:0}}
+dialog{width:min(900px,94vw);max-height:90vh;overflow:auto;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);padding:20px}
+dialog::backdrop{background:#0008}dialog h2{margin:0 0 12px;font-size:20px}
+.logfields{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;margin:14px 0}
+.logfields input{width:100%}textarea{display:block;width:100%;min-height:90px;margin:4px 0 12px;resize:vertical}
+.actions{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:12px}.actions a{color:var(--mark)}
+#logerror{color:var(--bad);white-space:pre-wrap}#logentries td{white-space:pre-wrap;overflow-wrap:anywhere}
 </style>
 </head>
 <body>
@@ -60,6 +66,7 @@ th:first-child,td:first-child{padding-left:16px}.f{font-size:17px;font-weight:65
   <h1>SW Finder</h1>
   <time id="clock"></time>
   <div id="sched"><span id="meta"></span>
+    <button id="viewlog">Reception log</button>
     <button id="upd">Update schedules</button>
     <button id="pick">Load files…</button><input id="file" type="file" multiple hidden accept=".csv,.zip,.txt"></div>
 </header>
@@ -95,6 +102,27 @@ th:first-child,td:first-child{padding-left:16px}.f{font-size:17px;font-weight:65
     <tbody id="rows"></tbody></table><div id="empty" class="empty" hidden></div></div>
   <p class="key">Chance is the share of days this month the signal should be good enough, from VOACAP. By hour:<i style="background:var(--h0)"></i>under 10%<i style="background:var(--h1)"></i>10<i style="background:var(--h2)"></i>30<i style="background:var(--h3)"></i>50<i style="background:var(--h4)"></i>70<i style="background:var(--h5)"></i>90 and up. VOACAP knows nothing about today's storms or flares. The K index adjustment is a rule of thumb added on top.</p>
 </main>
+<dialog id="logdialog" aria-labelledby="logtitle">
+ <h2 id="logtitle">Log reception</h2>
+ <p class="sub">Record what you actually heard. Time defaults to now, even when viewing future predictions.</p>
+ <form id="logform">
+  <div class="logfields">
+   <label>Station<input id="logstation" required maxlength="300"></label>
+   <label>Frequency (kHz)<input id="logkhz" type="number" step="any" min="0.001" max="100000" required></label>
+   <label>Date and time (UTC)<input id="logutc" type="datetime-local" step="1" required></label>
+   <label>Readability (R)<select id="logreadability"><option value="">Not recorded</option><option value="1">1 — Unreadable</option><option value="2">2 — Barely readable</option><option value="3">3 — Readable with difficulty</option><option value="4">4 — Readable, little difficulty</option><option value="5">5 — Perfectly readable</option></select></label>
+   <label>S-meter (S)<select id="logstrength"><option value="">Not recorded</option><option value="1">S1</option><option value="2">S2</option><option value="3">S3</option><option value="4">S4</option><option value="5">S5</option><option value="6">S6</option><option value="7">S7</option><option value="8">S8</option><option value="9">S9</option><option value="9+10">S9 +10 dB</option><option value="9+20">S9 +20 dB</option><option value="9+30">S9 +30 dB</option><option value="9+40">S9 +40 dB</option><option value="9+50">S9 +50 dB</option><option value="9+60">S9 +60 dB</option></select></label>
+  </div>
+  <label>Notes (optional)<textarea id="lognotes" maxlength="4000" placeholder="Program, identification, fading…"></textarea></label>
+  <p id="logerror" role="alert"></p>
+  <div class="actions"><button id="savelog" class="go">Save reception</button><button id="cancellog" type="button">Cancel</button></div>
+ </form>
+</dialog>
+<dialog id="bookdialog" aria-labelledby="booktitle">
+ <h2 id="booktitle">Reception log</h2><p id="bookcount" role="status"></p>
+ <div class="scroll"><table><thead><tr><th>UTC</th><th>kHz</th><th>Station / language</th><th>Transmitter</th><th>Listening from</th><th>Report / notes</th></tr></thead><tbody id="logentries"></tbody></table></div>
+ <div class="actions"><a href="/api/log.csv" download="swfinder-log.csv">Export CSV</a><button id="closebook">Close</button></div>
+</dialog>
 <script>
 const $=id=>document.getElementById(id), esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let st=null,data=null,band='',open=null,seq=0,timer=0;
@@ -129,7 +157,7 @@ function draw(){const b=base(),n={};b.forEach(r=>n[r.band]=(n[r.band]||0)+1);
  $('rows').innerHTML=rows.slice(0,250).map(r=>{const k=key(r),o=k===open;return `<tr class="r${o?' sel':''}" data-k="${esc(k)}" tabindex="0" aria-expanded="${o}"><td><div class="ch"><div class="bar"><i style="width:${pc(r.chance)}"></i></div><span class="num">${pc(r.chance)}</span></div></td><td class="num f">${r.khz}</td><td class="nm">${esc(r.name)}<div class="sub">${esc(r.lang)}</div>${tags(r)}</td><td>${esc(r.site.length>34?r.site.slice(0,33)+'…':r.site)}<div class="sub num">${esc(r.ctry)}, ${r.km.toLocaleString()} km</div></td><td class="num">${r.dir}° ${deg(r.dir)}${r.long?'<div class="sub">long path</div>':''}</td><td class="num">${r.s}</td><td class="num">${r.until}</td><td><div class="day" title="Chance by UTC hour, 00 to 23">${r.day24.map((c,i)=>`<i class="${i===h?'now':''}" style="background:${heat(c)}"></i>`).join('')}</div></td></tr>`+(o?more(r,h):'')}).join('');
  const none=!rows.length;$('empty').hidden=!none;$('empty').textContent=!none?'':data.rows.length?'Nothing on the air matches. Try a lower chance, another band or a later time.':'Press Update schedules to download the current EiBi and HFCC lists.'}
 function tags(r){const t=[];if(r.rival)t.push(r.rival.db>3?`${r.rival.name} likely on top`:`shares with ${r.rival.name}`);if(r.note)t.push(r.note);if(r.drm)t.push('digital (DRM)');if(r.conf==='hfcc')t.push('registered, may not air');if(r.storm>=3)t.push(`storm loss ${r.storm} dB`);return t.map(x=>`<span class="tag">${esc(x)}</span>`).join('')}
-function more(r,h){return `<tr class="more"><td colspan="8"><dl><div><dt>Transmitter</dt><dd>${r.kw} kW, ${r.gain} dBi toward you${r.known?'':' (both assumed)'}</dd></div><div><dt>Path</dt><dd>${esc(r.hops)}, arriving at ${r.angle}°</dd></div><div><dt>Path MUF</dt><dd>${r.muf} MHz</dd></div><div><dt>Median SNR</dt><dd>${r.snr} dB in 1 Hz</dd></div><div><dt>Listed in</dt><dd>${{both:'EiBi and HFCC',eibi:'EiBi only',hfcc:'HFCC only'}[r.conf]}${r.heard?', last logged '+r.heard:''}</dd></div></dl>
+function more(r,h){return `<tr class="more"><td colspan="8"><button class="go" data-log="${esc(key(r))}">Log reception</button><dl><div><dt>Transmitter</dt><dd>${r.kw} kW, ${r.gain} dBi toward you${r.known?'':' (both assumed)'}</dd></div><div><dt>Path</dt><dd>${esc(r.hops)}, arriving at ${r.angle}°</dd></div><div><dt>Path MUF</dt><dd>${r.muf} MHz</dd></div><div><dt>Median SNR</dt><dd>${r.snr} dB in 1 Hz</dd></div><div><dt>Listed in</dt><dd>${{both:'EiBi and HFCC',eibi:'EiBi only',hfcc:'HFCC only'}[r.conf]}${r.heard?', last logged '+r.heard:''}</dd></div></dl>
  <div class="big" role="img" aria-label="Chance by UTC hour on ${r.khz} kHz: ${r.day24.map((c,i)=>p2(i)+' '+pc(c)).join(', ')}">${r.day24.map((c,i)=>`<i class="${i===h?'now':''}" style="height:${Math.max(1,c*100)}%" title="${p2(i)} UTC: ${pc(c)}"></i>`).join('')}</div><div class="hrs num">${r.day24.map((c,i)=>`<span>${i%3?'':p2(i)}</span>`).join('')}</div>
  <div class="sub" style="margin-top:6px">Chance on this frequency by UTC hour if the transmitter were on all day.</div></td></tr>`}
 function dial(rows){const W=$('svg').clientWidth||1100,H=170,L=30,x=f=>L+(f-2)/(26.4-2)*(W-L-6),y=c=>H-34-c*(H-60);let s='';
@@ -144,7 +172,7 @@ $('svg').onmousemove=e=>{const[r,px]=near(e),t=$('tip');t.hidden=!r;if(r){t.inne
 $('svg').onmouseleave=()=>$('tip').hidden=true;
 function pick(k,go){open=open===k?null:k;draw();if(go&&open)[...document.querySelectorAll('tr.r')].find(t=>t.dataset.k===k)?.scrollIntoView({block:'center'})}
 $('svg').onclick=e=>{const[r]=near(e);if(r){open=null;pick(key(r),1)}};
-$('rows').onclick=e=>{const t=e.target.closest('tr.r');if(t)pick(t.dataset.k)};
+$('rows').onclick=e=>{const b=e.target.closest('[data-log]');if(b){startLog(data.rows.find(r=>key(r)===b.dataset.log));return}const t=e.target.closest('tr.r');if(t)pick(t.dataset.k)};
 $('rows').onkeydown=e=>{const t=e.target.closest('tr.r');if(t&&(e.key==='Enter'||e.key===' ')){e.preventDefault();const k=t.dataset.k;pick(k);[...document.querySelectorAll('tr.r')].find(x=>x.dataset.k===k)?.focus()}};
 $('bands').onclick=e=>{const b=e.target.closest('button');if(b){band=b.dataset.b;draw()}};
 for(const i of['find','lang','min','unconf','drm','util'])$(i).oninput=()=>data&&draw();
@@ -158,7 +186,20 @@ async function busy(b,t,f){const o=b.textContent;b.disabled=true;b.textContent=t
 $('upd').onclick=()=>busy($('upd'),'Downloading…',async()=>{const s=await api('/api/update','');show(s);if(s.failed.length)say('Some schedules did not update:\n'+s.failed.join('\n'),1);await run()});
 $('pick').onclick=()=>$('file').click();
 $('file').onchange=()=>busy($('pick'),'Loading…',async()=>{let s;for(const f of $('file').files)s=await api('/api/upload?name='+encodeURIComponent(f.name),f);$('file').value='';if(s)show(s);await run()});
-addEventListener('resize',()=>data&&dial($('svg')._rows||[]));
+let logging=null;
+function startLog(r){if(!r)return;logging={language:r.lang,site:r.site,country:r.ctry,location:st.settings.place};
+ $('logstation').value=r.name;$('logkhz').value=r.khz;$('logutc').value=new Date().toISOString().slice(0,19);
+ $('logreadability').value='';$('logstrength').value='';$('lognotes').value='';$('logerror').textContent='';$('logdialog').showModal();$('logreadability').focus()}
+$('cancellog').onclick=()=>$('logdialog').close();
+$('logform').onsubmit=async e=>{e.preventDefault();const b=$('savelog');if(b.disabled)return;b.disabled=true;$('logerror').textContent='';
+ try{const entry={...logging,station:$('logstation').value,khz:+$('logkhz').value,utc:$('logutc').value+'Z',readability:$('logreadability').value,strength:$('logstrength').value,notes:$('lognotes').value};
+ await api('/api/log',JSON.stringify(entry));$('logdialog').close();say(`Logged ${entry.station} on ${entry.khz} kHz. Open Reception log to view it.`)}
+ catch(e){$('logerror').textContent=e.message}finally{b.disabled=false}};
+$('viewlog').onclick=async()=>{try{const r=await api('/api/log');$('bookcount').textContent=r.entries.length?`${r.entries.length} saved receptions`:'No receptions logged yet. Click a station, then Log reception.';
+ $('logentries').innerHTML=r.entries.map(x=>`<tr><td>${esc(x.utc.replace('T',' ').replace('Z',''))}</td><td>${esc(x.khz)}</td><td>${esc(x.station)}<div class="sub">${esc(x.language)}</div></td><td>${esc(x.site)}<div class="sub">${esc(x.country)}</div></td><td>${esc(x.location)}</td><td>${esc(x.signal)}<div class="sub">${esc(x.notes)}</div></td></tr>`).join('');$('bookdialog').showModal()}
+ catch(e){say(e.message,1)}};
+$('closebook').onclick=()=>$('bookdialog').close();
+addEventListener('resize' ,()=>data&&dial($('svg')._rows||[]));
 tick();setInterval(tick,1000);setInterval(()=>{if(!+$('slide').value&&!document.hidden)run()},120000);
 api('/api/status').then(s=>{show(s);run()}).catch(e=>say(e.message,1));
 </script>
