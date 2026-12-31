@@ -362,6 +362,15 @@ class Schedules:
                 h = best[1]
                 used.add(id(h))
                 x.update({k: h[k] for k in ("kw", "az", "nd", "ant", "drm")})
+                # HFCC can register simultaneous beams as separate rows. Keep all
+                # equivalent beams so ranking can evaluate the receiver direction;
+                # choosing the first row alone makes predictions order-dependent.
+                equivalent = ("brc", "pos", "kw", "nd", "ant", "drm", "start", "stop")
+                beams = [h]
+                beams += [other for other, _ in H.get(r["khz"], [])
+                          if other is not h and all(other.get(k) == h.get(k) for k in equivalent)]
+                x["az"] = sorted({az for beam in beams for az in beam.get("az", [])})
+                used.update(id(beam) for beam in beams)
                 if not (r["pos"] and r["exact"]):
                     x.update(pos=h["pos"], site=h["site"], ctry=h["ctry"])
             out.append(x)

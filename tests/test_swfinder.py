@@ -115,6 +115,24 @@ class T(unittest.TestCase):
         with self.assertRaises(RuntimeError):
             S.read_hfcc(hfcc([x[3:] for x in L]))
 
+    def test_simultaneous_hfcc_beams(self):
+        base = dict(khz=15720, start=0, stop=1440, d0=None, d1=None,
+                    test=lambda day: True, pos=(-38.83, 176.42), site="Rangitaiki",
+                    ctry="NZL", exact=True, name="RNZ Pacific", kw=50,
+                    az=[325.0], nd=False, ant="AHR(S)2/4/0.5", drm=False, brc="RNZ")
+        q = S.Schedules()
+        q.e = [dict(base)]
+        first, second = dict(base), dict(base, az=[35.0])
+        unrelated = dict(base, brc="OTHER", az=[90.0])
+        inactive = dict(base, az=[180.0], test=lambda day: False)
+        q.h = [first, second, unrelated, inactive]
+        row = q.active(U(2026, 12, 30, 1, 0))[0]
+        self.assertEqual(row["az"], [35.0, 325.0])
+        self.assertGreater(R.gain(row, 44.3)[0], 18)
+        q.h = [second, first, unrelated, inactive]
+        self.assertEqual(q.active(U(2026, 12, 30, 1, 0))[0]["az"], row["az"])
+        self.assertEqual(first["az"], [325.0])  # source schedules stay unchanged
+
     def test_gain(self):
         r = dict(ant="AHR(S)4/4/0.5", kw=250, az=[142.0], nd=False)
         self.assertAlmostEqual(R.gain(r, 142)[0], 22)

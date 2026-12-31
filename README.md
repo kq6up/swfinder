@@ -56,6 +56,9 @@ solar flux predicts better than today's value.
   at 100 kW into a 17 dBi antenna. Sites beyond 9,000 km are also run long path.
 - The real power and beam are then applied in dB. HFCC gives power, azimuth and
   antenna type. Beam shapes are approximations in `gain()` in `ranking.py`.
+- When HFCC lists simultaneous beams with the same site, power and antenna,
+  the model uses the best registered beam toward you. This does not confirm
+  which beam the broadcaster is actually using.
 - If a station is only in EiBi, its power and antenna are guesses, and the detail
   view says "both assumed".
 - "Chance" is the share of days in the month the signal-to-noise ratio should
